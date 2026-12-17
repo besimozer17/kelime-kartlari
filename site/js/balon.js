@@ -2,7 +2,7 @@
 //   enSar(metin, {gizle:[kelime…], vurgu:[bas,bit]}) → güvenli HTML; her İngilizce kelime <span class="kw" data-k="…">
 //   balonKur() → bir kez çağrılır; belge düzeyinde .kw tıklama / dokunma dinleyicisi
 //   balonKapat()   gizliAc(kap): yanıt verildikten sonra gizlenen (yanıtı ele veren) kelimeleri tıklanır yap
-import { kac, ikon } from './ui.js';
+import { kac, ikon, gezinti } from './ui.js';
 import { oku } from './ses.js';
 import { enAnah, cekimler, durakMi } from './sozluk_motor.js';
 import { madde, kokBul, obekBul, desteBul, maddeBirlestir, turAd, hazirla, durum as sozlukDurum } from './sozluk.js';
@@ -277,6 +277,10 @@ export function balonKur() {
   document.addEventListener('pointerdown', e => {
     if (!balonAcik() || balon.contains(e.target) || kwBul(e.target)) return;
     balonKapat();
+  }, true);
+  // Baloncuktan başka ekrana (Karta ekle, Sözlükte aç…): bulunulan ekrana dönüş şeridi kurulsun
+  document.addEventListener('click', e => {
+    if (balonAcik() && balon.contains(e.target) && e.target.closest('a[href^="#/"]') && !(e.ctrlKey || e.metaKey || e.shiftKey)) gezinti.isaret = true;
   }, true);
   // Klavye: pencere yakalama evresinde (ekranların Enter kısayolundan önce)
   window.addEventListener('keydown', e => {

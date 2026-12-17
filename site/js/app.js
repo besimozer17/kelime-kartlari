@@ -13,7 +13,7 @@ import { gunlukEkrani } from './ekran/gunluk.js';
 import { sinavEkrani, yarimSinav } from './ekran/sinav.js';
 import { sozlukEkrani } from './ekran/sozluk.js';
 import { balonKur } from './balon.js';
-import { ikon, kac, bildir, temaUygula as temaKoy, gezinti, pwa } from './ui.js';
+import { ikon, kac, bildir, temaUygula as temaKoy, gezinti, donusGit, pwa } from './ui.js';
 
 // Yükleme istemi erkenden yakalanır (Android Chrome / masaüstü); Ayarlar'daki "Yükle" düğmesi kullanır.
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); pwa.istem = e; dispatchEvent(new Event('kk-yukle')); });
@@ -90,6 +90,44 @@ const EKRANLAR = {
 const SEKME = { oturum: 'calis', sinav: 'calis', kelime: 'liste', kart: 'liste', toplu: 'liste', desteler: 'liste' };
 const BASLIK = { ana: 'Bugün', calis: 'Çalış', oturum: 'Çalışma', gunluk: 'Günlük', sinav: 'Kısa sınav', liste: 'Kelimeler', kelime: 'Kelime', kart: 'Kart', toplu: 'Toplu ekle', desteler: 'Desteler', sozluk: 'Sözlük', istatistik: 'İlerleme', ayarlar: 'Ayarlar' };
 
+/* ---------- "Çalışmaya dön" şeridi: cümledeki kelime için (baloncuk → Karta ekle / Sözlükte aç) çıkılan ekrana dönüş */
+const ARA_EKRAN = new Set(['kart', 'sozluk', 'kelime', 'toplu']);
+const DONUS_AD = { oturum: 'Çalışmaya dön', sinav: 'Kısa sınava dön', sozluk: 'Sözlüğe dön', kelime: 'Kelimeye dön', gunluk: 'Günlüğe dön', liste: 'Listeye dön' };
+let sonHash = '';
+
+/** Geçmişteki yeri ve dönüş noktasını günceller; dönülen ekransa kaydırılacak yeri verir. */
+function donusIzle(ad, sorgu, ilk) {
+  const onceIdx = gezinti.idx, once = sonHash, onceAd = once.replace(/^#\/?/, '').split(/[/?]/)[0] || 'ana';
+  const st = history.state && history.state.kk;
+  if (Number.isInteger(st)) gezinti.idx = st;
+  else {
+    if (!ilk && !gezinti.yerine) gezinti.idx++;
+    try { history.replaceState({ kk: gezinti.idx }, ''); } catch { /* geçmiş yazılamıyor: dönüş adresle yapılır */ }
+  }
+  gezinti.yerine = false;
+  sonHash = location.hash || '#/ana';
+  const isaret = gezinti.isaret; gezinti.isaret = false;
+  const d = gezinti.donus;
+  if (d && sonHash === d.hash) { gezinti.donus = null; return d.y; }
+  if (!ARA_EKRAN.has(ad)) { gezinti.donus = null; return null; }
+  const kelimeEkle = ad === 'kart' && new URLSearchParams(sorgu).has('en');
+  if (!d && once && once !== sonHash && DONUS_AD[onceAd] && (isaret || kelimeEkle || onceAd === 'oturum' || once === '#/sinav/kagit')) {
+    gezinti.donus = { hash: once, ad: DONUS_AD[onceAd], idx: onceIdx, y: window.scrollY };
+  }
+  return null;
+}
+function donusSeridi() {
+  let s = document.getElementById('donusSerit');
+  if (!gezinti.donus) { if (s) s.remove(); return; }
+  if (!s) {
+    s = document.createElement('nav'); s.id = 'donusSerit'; s.className = 'donus-serit'; s.setAttribute('aria-label', 'Geri dönüş');
+    s.innerHTML = `<button type="button" class="dg dg-ana">${ikon('geri')} <span></span></button>`;
+    s.firstChild.onclick = donusGit;
+  }
+  s.querySelector('span').textContent = gezinti.donus.ad;
+  document.getElementById('ana').before(s);
+}
+
 let ilkYol = true;
 function yonlendir() {
   const ham = location.hash.replace(/^#\/?/, '') || 'ana';
@@ -101,6 +139,7 @@ function yonlendir() {
     if (location.hash && location.hash !== '#/ana') history.replaceState(null, '', '#/ana');
   }
   if (!ilkYol) gezinti.n++;
+  const donusY = donusIzle(ad, sorgu, ilkYol);
   ilkYol = false;
   const ekran = EKRANLAR[ad];
   if (typeof temizlik === 'function') { try { temizlik(); } catch (e) { console.warn(e); } }
@@ -116,6 +155,8 @@ function yonlendir() {
     console.error(e);
     yeni.innerHTML = `<div class="ekran ekran-dar"><div class="kutu bos-durum">${ikon('bilgi')}<h2>Bu ekran açılamadı</h2><p>${kac(e && e.message || e)}</p><div class="satir"><a class="dg dg-ana" href="#/ana">Ana ekran</a></div></div></div>`;
   }
+  donusSeridi();
+  if (donusY != null) requestAnimationFrame(() => window.scrollTo(0, donusY));
   const sekme = SEKME[ad] || ad;
   document.querySelectorAll('.ray a[data-sekme]').forEach(a => { if (a.dataset.sekme === sekme) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.title = (ad === 'ana' ? '' : (BASLIK[ad] || '') + ' · ') + 'Kelime Kartı';

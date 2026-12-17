@@ -73,8 +73,10 @@ export function oturumKur(k, hazirAdaylar = null) {
 }
 
 /* ================================================================== oturum */
+let biten = null; // son biten oturum: özetteki kelimeden ekleme / sözlük dönüşünde özet yeniden gösterilir
 export function oturumEkrani(main) {
   let o = durumAl('aktifOturum');
+  if (o && o.sira) biten = null; else o = biten;
   if (!o || !o.sira) {
     main.innerHTML = `<div class="ekran ekran-dar"><div class="bos-durum">${ikon('calis')}<h2>Süren oturum yok</h2><p>Çalış sekmesinden yeni bir oturum başlatın.</p><div class="satir"><a class="dg dg-ana" href="#/calis">Çalışmaya başla</a></div></div></div>`;
     return () => {};
@@ -109,7 +111,9 @@ export function oturumEkrani(main) {
     $('#gb').innerHTML = '';
     if (bittiMi(o)) return bitir();
     const og = siradaki(o); const k = kelime(og.id);
-    if (!k) { o = atla(o); return goster(); }
+    if (!k) { o = atla(o); o.ara = null; return goster(); }
+    // sorunun ortasında çıkılıp dönüldü (cümledeki kelimeyi ekleme, sözlük): yazılan yanıt ya da cevap ekranı geri gelir
+    const ara = o.ara && o.ara.i === o.i && o.ara.id === og.id ? o.ara : null;
     durum = 'soru'; son = null; ipucu = 0; esanlamHak = true; basla = Date.now(); sikler = null;
     const yk = $('#yk'); yk.className = 'yanit-kutu'; $('#yIkon').innerHTML = '';
     inp.value = ''; inp.readOnly = false;
@@ -130,7 +134,8 @@ export function oturumEkrani(main) {
     const yaz = og.kip === 'yaz' || og.kip === 'bosluk';
     yk.hidden = !yaz;
     if (og.kip === 'secmeli') {
-      sikler = sikUret(k, S.tumu, Math.random);
+      const eski = ara && ara.sikler && ara.sikler.map(kelime);
+      sikler = eski && eski.every(Boolean) ? eski : sikUret(k, S.tumu, Math.random);
       const gos = x => (og.yon === 'et' ? x.tr.slice(0, 2).join(', ') : x.en);
       $('#altAlan').innerHTML = `<div class="sik-liste">${sikler.map((x, i) => `<button type="button" class="sik" data-sik="${i}"><span class="no">${i + 1}</span><span class="m">${kac(gos(x))}</span></button>`).join('')}</div>`;
       if (og.yon === 'te') $('#soru .bas-tr').textContent = k.tr.slice(0, 3).join(', ');
@@ -141,7 +146,23 @@ export function oturumEkrani(main) {
         <div class="yanit-dugmeler"><button type="button" class="dg" id="bilmiyorum">Bilmiyorum</button><button type="button" class="dg dg-ana" id="denetle">Denetle</button></div>`;
       if (document.activeElement !== inp) inp.focus({ preventScroll: true });
     }
+    if (ara) {
+      ipucu = ara.ipucu || 0; esanlamHak = ara.esanlamHak !== false; basla = Date.now() - (ara.ms || 0);
+      inp.value = ara.deger || '';
+      if (ara.r) { if (sikler) sikIsaretle(k, sikler.findIndex(x => (og.yon === 'et' ? x.tr[0] : x.en) === ara.r.eslesen)); sonucGoster(ara.r, ara.deger || '', true); }
+      return;
+    }
     if (S.ayar.otoOku && og.yon === 'et' && og.kip !== 'bosluk') oku(k.en);
+  }
+  /** Sorunun o anki hâlini oturumla birlikte sakla. */
+  function araSakla() {
+    const og = !bittiMi(o) && siradaki(o); if (!og) return;
+    const deger = durum === 'cevap' ? son.deger : inp.value;
+    o.ara = durum === 'cevap' || deger || ipucu ? { i: o.i, id: og.id, deger, ipucu, esanlamHak, ms: Date.now() - basla, r: durum === 'cevap' ? son.r : null, sikler: sikler && durum === 'cevap' ? sikler.map(x => x.id) : null } : null;
+    kaydet();
+  }
+  function sikIsaretle(k, i) {
+    main.querySelectorAll('.sik').forEach((x, j) => { x.disabled = true; if (sikler[j].id === k.id) x.classList.add('dogru'); else if (j === i) x.classList.add('yanlis'); });
   }
 
   function maskele(metin, en) {
@@ -184,9 +205,10 @@ export function oturumEkrani(main) {
     sonucGoster(r, deger);
   }
 
-  function sonucGoster(r, deger) {
+  function sonucGoster(r, deger, geriGeldi = false) {
     const og = siradaki(o); const k = kelime(og.id);
-    durum = 'cevap'; son = { r, deger }; cevapZamani = Date.now();
+    durum = 'cevap'; son = { r, deger }; cevapZamani = geriGeldi ? 0 : Date.now();
+    if (!geriGeldi) araSakla();
     $('#yk').className = 'yanit-kutu ' + r.sonuc;
     $('#yIkon').innerHTML = ikon(r.sonuc === 'dogru' ? 'dogru' : r.sonuc === 'yanlis' ? 'yanlis' : 'yakin', 'yanit-ikon');
     const puan = kartPuani({ sonuc: r.sonuc, kip: og.kip === 'bosluk' ? 'yaz' : og.kip, ipucu, seri: o.seri });
@@ -222,6 +244,10 @@ export function oturumEkrani(main) {
       <button type="button" class="dg dg-ana dg-buyuk dg-tam gb-ileri" id="ileri">Sonraki ${ikon('ileri')}</button>`;
     $('#altAlan').querySelectorAll('button').forEach(b => { if (!b.closest('.sik-liste')) b.disabled = true; });
     gizliAc(main); // yanıt verildi: yanıtı ele veren kelimeler artık tıklanabilir
+    if (geriGeldi) { // sesi yineleme, sanal klavyeyi açma
+      if (matchMedia('(pointer: fine)').matches) (yazKip ? inp : $('#ileri')).focus({ preventScroll: true }); else inp.blur();
+      return;
+    }
     if (S.ayar.otoOku) oku(k.en);
     if (yazKip) inp.focus({ preventScroll: true }); else $('#ileri').focus({ preventScroll: true });
     requestAnimationFrame(() => $('#gb').scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
@@ -235,6 +261,7 @@ export function oturumEkrani(main) {
     const puan = sonuc === 'yanlis' ? 0 : son.puan;
     yanitKaydet(og.id, og.yon, sonuc, { tekrarMi: og.t > 0 });
     o = yanitla(o, sonuc, puan, { ipucu, ms: Date.now() - basla });
+    o.ara = null;
     if (puan) xpEkle(puan);
     gunlukEkle({ kart: 1, dogru: sonuc === 'dogru' || sonuc === 'kolay' ? 1 : 0, neredeyse: sonuc === 'neredeyse' || sonuc === 'zor' ? 1 : 0, yanlis: sonuc === 'yanlis' ? 1 : 0, puan, sure: Math.round((Date.now() - basla) / 1000), yeni: og.t === 0 && !kayitOnce(og) ? 1 : 0 });
     kaydet();
@@ -248,7 +275,7 @@ export function oturumEkrani(main) {
     const enIyi = durumAl('enIyi', 0) || 0;
     const rekor = z.puan > enIyi;
     if (rekor) durumYaz('enIyi', z.puan);
-    durumYaz('aktifOturum', null);
+    durumYaz('aktifOturum', null); biten = o;
     $('#kart').hidden = true;
     $('#gb').innerHTML = '';
     $('#alan').innerHTML = `<div class="kutu ozet"><div class="buyuk-ikon">${ikon('yildiz')}</div><h2>Oturum bitti</h2>
@@ -277,14 +304,14 @@ export function oturumEkrani(main) {
     const b = e.target.closest('button, a'); if (!b) return;
     const og = siradaki(o); const k = og && kelime(og.id);
     if (b.dataset.oku) return void oku(b.dataset.oku);
-    if (b.id === 'kapat') { kaydet(); document.body.classList.remove('odak'); location.hash = '#/ana'; return; }
+    if (b.id === 'kapat') { document.body.classList.remove('odak'); location.hash = '#/ana'; return; }
     if (b.id === 'denetle') return denetle();
     if (b.id === 'bilmiyorum') return denetle(true);
     if (b.dataset.ipucu) return ipucuVer(b.dataset.ipucu);
     if (b.id === 'ileri') { cevapZamani = 0; return sonraki(); }
     if (b.dataset.sik != null && durum === 'soru') {
       const i = Number(b.dataset.sik); const dogru = sikler[i].id === k.id;
-      main.querySelectorAll('.sik').forEach((x, j) => { x.disabled = true; if (sikler[j].id === k.id) x.classList.add('dogru'); else if (j === i) x.classList.add('yanlis'); });
+      sikIsaretle(k, i);
       return sonucGoster({ sonuc: dogru ? 'dogru' : 'yanlis', eslesen: og.yon === 'et' ? sikler[i].tr[0] : sikler[i].en, not: 'secmeli' }, '');
     }
     if (b.id === 'cevir') {
@@ -308,7 +335,7 @@ export function oturumEkrani(main) {
     if (b.id === 'cikar') {
       metaYaz(k.id, { cikar: true });
       bildir(`"${k.en}" çalışmadan çıkarıldı.`, { eylem: { ad: 'Geri al', f: () => metaYaz(k.id, { cikar: false }) } });
-      o = atla(o); kaydet(); return goster();
+      o = atla(o); o.ara = null; kaydet(); return goster();
     }
   };
   const tus = e => {
@@ -321,5 +348,5 @@ export function oturumEkrani(main) {
   };
   document.addEventListener('keydown', tus);
   goster();
-  return () => { document.removeEventListener('keydown', tus); document.body.classList.remove('odak'); };
+  return () => { if (durum === 'soru') araSakla(); document.removeEventListener('keydown', tus); document.body.classList.remove('odak'); };
 }

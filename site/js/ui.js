@@ -54,7 +54,21 @@ export function temaUygula(t) {
 }
 
 /** Uygulama içi geri: uygulamada gezinme geçmişi varsa history.back(), yoksa (derin bağlantı) yedek yola. */
-export const gezinti = { n: 0 };
+export const gezinti = {
+  n: 0,
+  idx: 0, // geçmişteki yer (history.state.kk)
+  yerine: false, // sıradaki yönlendirme location.replace ile (geçmiş uzamaz)
+  isaret: false, // anlam baloncuğundan çıkılıyor: bulunulan ekrana dönüş şeridi kurulsun
+  donus: null, // { hash, ad, idx, y }: cümledeki kelime için çıkılan ekran
+};
+/** Geçmişteki kaydı değiştirerek git. */
+export function yerineGit(yol) { gezinti.yerine = true; location.replace(yol); }
+/** Cümledeki kelime için çıkılan ekrana (çalışma, sınav, sözlük…) tek adımda dön. */
+export function donusGit() {
+  const d = gezinti.donus; if (!d) { geriGit(); return; }
+  const fark = gezinti.idx - d.idx;
+  if (fark > 0) { gezinti.n -= fark + 1; history.go(-fark); } else location.hash = d.hash;
+}
 /** PWA yükleme istemi (beforeinstallprompt olayı; app.js doldurur). */
 export const pwa = { istem: null };
 export function geriGit(yedek = '#/ana') {

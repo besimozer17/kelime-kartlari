@@ -288,6 +288,10 @@ def main():
     sonuc = {}
     try:
         time.sleep(1.2)
+        import urllib.request
+        for _ in range(60):  # sunucu hazır olana dek bekle
+            try: urllib.request.urlopen(ADRES, timeout=1).close(); break
+            except OSError: time.sleep(0.25)
         with sync_playwright() as p:
             for ad, motor, ayar in CIHAZLAR:
                 if SUZ and not any(x in ad for x in SUZ.split(',')): continue

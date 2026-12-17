@@ -1,7 +1,7 @@
 // Sözlük ekranı (#/sozluk?q=…): yazarken öneri, yön, son aramalar, madde görünümü, bulunamadı → yakın öneriler.
 import { ara, madde, kokBul, hazirla, durumDinle, turAd, sonAramalar, sonAramaEkle, sonAramaTemizle, indirmeDurumu, enAnah } from '../sozluk.js';
 import { enSar } from '../balon.js';
-import { ikon, kac, boyutYaz } from '../ui.js';
+import { ikon, kac, boyutYaz, gezinti, geriGit } from '../ui.js';
 import { oku } from '../ses.js';
 
 const YONLER = [['oto', 'Otomatik'], ['en', 'EN → TR'], ['tr', 'TR → EN']];
@@ -21,7 +21,7 @@ export function sozlukEkrani(m) {
   const { q: q0, yon: y0 } = hashParam();
   const gorYon = YONLER.some(y => y[0] === y0) ? y0 : null; // adresteki yön yalnız bu görünüm için
   m.innerHTML = `<div class="ekran ekran-dar sozluk-ekran">
-    <div class="ekran-bas"><h1>Sözlük<span class="alt">İngilizce ↔ Türkçe · çevrimdışı çalışır</span></h1></div>
+    <div class="ekran-bas">${q0 && gezinti.n > 0 ? `<button type="button" class="dg dg-ikon dg-hayalet" id="geri" aria-label="Geri">${ikon('geri')}</button>` : ''}<h1>Sözlük<span class="alt">İngilizce ↔ Türkçe · çevrimdışı çalışır</span></h1></div>
     <div class="sozluk-ust">
       <div class="sozluk-ara" role="search">
         ${ikon('ara')}
@@ -38,6 +38,7 @@ export function sozlukEkrani(m) {
   </div>`;
   const $ = s => m.querySelector(s);
   const inp = $('#sq'), liste = $('#oneri'), govde = $('#sGovde');
+  const gb = $('#geri'); if (gb) gb.onclick = () => geriGit('#/sozluk');
   let sorguNo = 0, oneriler = [], secili = -1, kapali = false;
 
   /* ---------- yükleme göstergesi */

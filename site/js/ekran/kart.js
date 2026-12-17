@@ -3,7 +3,7 @@ import { S, kelime, kartKaydet, kartlarKaydet, kartSil, desteKaydet, desteSil, d
 import { enAnahtar } from '../denetim.js';
 import { madde } from '../sozluk.js';
 import { oturumKur } from './calis.js';
-import { ikon, kac, bildir, pencere, onay, geciktir, dosyaSec, dosyaKaydet, sayi, yolKimlik, enterAnaDugme, geriGit } from '../ui.js';
+import { ikon, kac, bildir, pencere, onay, geciktir, dosyaSec, dosyaKaydet, sayi, yolKimlik, enterAnaDugme, geriGit, yerineGit, donusGit, gezinti } from '../ui.js';
 
 export const SINIR = { en: 80, tr: 80, trAdet: 12, oe: 300, ot: 300, not: 1000, desteAd: 60 };
 const bosMu = s => !String(s ?? '').trim();
@@ -213,7 +213,7 @@ export function kartEkrani(main, parca = [], prm = new URLSearchParams()) {
     if (b.id === 'sil') {
       if (!await onay(`"${orj.en}" kartı silinsin mi? İlerleme kayıtları da kullanılmaz olur.`, { baslik: 'Kartı sil', tamam: 'Sil', tehlike: true })) return;
       const o = await kartSil(orj.id);
-      location.replace('#/liste');
+      yerineGit('#/liste');
       bildir(`"${o.en}" silindi.`, { eylem: { ad: 'Geri al', f: async () => { await kartKaydet(o); bildir('Kart geri getirildi.', { tur: 'tamam' }); if (location.hash.startsWith('#/liste')) dispatchEvent(new HashChangeEvent('hashchange')); } } });
     }
   });
@@ -240,8 +240,12 @@ export function kartEkrani(main, parca = [], prm = new URLSearchParams()) {
       kartEkrani(m2, ['kart', 'yeni'], yeniPrm); m2.querySelector('#fEn').focus();
       return;
     }
+    if (!orj && gezinti.donus) { // cümledeki kelimeden gelindi: kaldığı yere dön
+      bildir(`"${n.en}" eklendi.`, { tur: 'tamam', eylem: { ad: 'Aç', f: () => { location.hash = '#/kelime/' + yolKimlik(n.id); } } });
+      donusGit(); return;
+    }
     bildir(orj ? 'Kart güncellendi.' : `"${n.en}" eklendi.`, { tur: 'tamam' });
-    location.replace('#/kelime/' + yolKimlik(n.id));
+    yerineGit('#/kelime/' + yolKimlik(n.id));
   }
   onizle();
   if (v.en) oneriAra();

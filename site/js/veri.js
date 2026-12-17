@@ -4,7 +4,7 @@ import { gunNo, gunTarih, durum as kayitDurum, zorlandi, guncelle, oturumIciDogr
 import { trKatli, enAnahtar } from './denetim.js';
 import { aksansiz } from './metin.js';
 
-export const UYGULAMA_SURUM = '1.2.0';
+export const UYGULAMA_SURUM = '1.2.1';
 export const SEVIYELER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 export const TURLER = {
   noun: 'isim', verb: 'fiil', adj: 'sıfat', adv: 'zarf', phrasal: 'öbek fiil', baglac: 'bağlaç',
