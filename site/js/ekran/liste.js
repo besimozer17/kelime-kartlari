@@ -8,7 +8,7 @@ import { aksansiz } from '../metin.js';
 import { ikon, kac, bildir, pencere, geciktir, sayi, yolKimlik } from '../ui.js';
 
 const SATIR = 64;
-const VARSAYILAN = { q: '', sv: [], zor: [], tur: [], deste: '', durum: [], sira: 'alfabe', tohum: 1 };
+const VARSAYILAN = { bilinmeyen: false, q: '', sv: [], zor: [], tur: [], deste: '', durum: [], sira: 'alfabe', tohum: 1 };
 export const SIRALAMA = [
   ['alfabe', 'Alfabetik'], ['seviye', 'Seviye (A1 → C2)'], ['kolay', 'Kolaydan zora'], ['zor', 'Zordan kolaya'],
   ['onem', 'Sınav önemi'], ['karisik', 'Karışık'], ['son', 'Son çalışılan'],
@@ -30,11 +30,12 @@ export function listeSuzgec(yama) { F = { ...VARSAYILAN, ...yama }; kaydirma = 0
 const harmanla = new Intl.Collator('en', { sensitivity: 'base' }).compare;
 const svEtiket = k => k.sv ? `<span class="etiket sv sv-${k.sv}${k.svt ? ' tahmin' : ''}" title="${k.svt ? 'Tahmini seviye' : 'Seviye'}">${k.svt ? '≈' : ''}${k.sv}</span>` : '';
 function karisikSira(id, tohum) { let h = tohum | 0; for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 2654435761); return (h ^ (h >>> 15)) >>> 0; }
-export const suzgecSayisi = f => f.sv.length + f.zor.length + f.tur.length + f.durum.length + (f.deste ? 1 : 0);
+export const suzgecSayisi = f => (f.bilinmeyen ? 1 : 0) + f.sv.length + f.zor.length + f.tur.length + f.durum.length + (f.deste ? 1 : 0);
 
 /** Süzgeci uygula ve sırala. */
 export function listeHesapla(f) {
-  const sonuc = suz({ q: f.q, sv: f.sv, zor: f.zor, tur: f.tur, deste: f.deste, durum: f.durum });
+  let sonuc = suz({ q: f.q, sv: f.sv, zor: f.zor, tur: f.tur, deste: f.deste, durum: f.durum });
+  if (f.bilinmeyen) sonuc = sonuc.filter(k => S.meta.get(k.id)?.bilinmeyen);
   let kars;
   switch (f.sira) {
     case 'seviye': kars = (a, b) => (seviyeNo(a.sv) - seviyeNo(b.sv)) || harmanla(a.en, b.en); break;
@@ -73,6 +74,7 @@ export function listeEkrani(main) {
       <div class="ara-kutu">${ikon('ara')}<input type="search" id="ara" placeholder="İngilizce ya da Türkçe ara" aria-label="Kelime ara" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="dg dg-ikon dg-hayalet temizle" id="araTemizle" aria-label="Aramayı temizle" hidden>${ikon('kapat')}</button></div>
       <div class="suzgec-cubuk" role="toolbar" aria-label="Hızlı süzgeçler">
         <button type="button" class="cip" id="suzgecDg">${ikon('suzgec', 'ikon-k')} Süzgeç <span class="say" id="suzSay"></span></button>
+        <button type="button" class="cip" id="bilmediklerim">★ Bilmediklerim <span class="say" id="yildizSay"></span></button>
         <select id="sira" class="cip-sec" aria-label="Sıralama">${SIRALAMA.map(([v, a]) => `<option value="${v}">${a}</option>`).join('')}</select>
         ${SEVIYELER.map(s => `<button type="button" class="cip" data-hsv="${s}">${s}</button>`).join('')}
         <button type="button" class="cip" data-hdurum="zor">Zorlandıklarım</button>
@@ -105,9 +107,11 @@ export function listeEkrani(main) {
     const d = kelimeDurum(k.id);
     const sol = secimKipi ? `<span class="sec-kutu" aria-hidden="true">${sec ? ikon('dogru') : ''}</span>` : `<i class="nokta d-${d}" title="${DURUM_AD[d]}"></i>`;
     const rol = secimKipi ? `role="checkbox" aria-checked="${sec}"` : 'role="listitem"';
-    return `<a class="ksatir${sec ? ' secili' : ''}${m && m.cikar ? ' cikmis' : ''}" href="#/kelime/${yolKimlik(k.id)}" data-id="${kac(k.id)}" style="top:${i * SATIR}px" ${rol} aria-posinset="${i + 1}" aria-setsize="${sonuc.length}">${sol}
+    const ad = m?.bilinmeyen ? "Bilmediklerimden çıkar" : "Bilmediklerime ekle";
+    return `<a class="ksatir${secimKipi ? '' : ' yildizli-satir'}${sec ? ' secili' : ''}${m && m.cikar ? ' cikmis' : ''}" href="#/kelime/${yolKimlik(k.id)}" data-id="${kac(k.id)}" style="top:${i * SATIR}px" ${rol} aria-posinset="${i + 1}" aria-setsize="${sonuc.length}">${sol}
       <span class="govde"><span class="k kesik">${kac(k.en)}<small>${kac(TURLER[k.tur] || k.tur || '')}</small></span><span class="a kesik">${kac((k.tr || []).join(', '))}</span></span>
-      <span class="sag">${m && m.cikar ? '<span class="etiket">çıkarıldı</span>' : ''}${zorMu(k.id) ? `<span class="zor-isaret" title="Zorlandıklarım">${ikon('bayrak', 'ikon-k')}</span>` : ''}${k.ozel ? '<span class="etiket mor">kendi</span>' : ''}${svEtiket(k)}</span></a>`;
+      <span class="sag">${m && m.cikar ? '<span class="etiket">çıkarıldı</span>' : ''}${zorMu(k.id) ? `<span class="zor-isaret" title="Zorlandıklarım">${ikon('bayrak', 'ikon-k')}</span>` : ''}${k.ozel ? '<span class="etiket mor">kendi</span>' : ''}${svEtiket(k)}</span></a>
+      ${secimKipi ? '' : `<button type="button" class="kelime-yildiz" style="top:${i * SATIR}px" data-yildiz="${kac(k.id)}" aria-pressed="${!!m?.bilinmeyen}" title="${ad}" aria-label="${kac(k.en)} — ${ad}">${m?.bilinmeyen ? '★' : '☆'}</button>`}`;
   }
   function ciz(zorla = false) {
     const r = sanal.getBoundingClientRect();
@@ -123,6 +127,8 @@ export function listeEkrani(main) {
   const kaydir = () => { if (!bekleyen) { bekleyen = true; requestAnimationFrame(() => { bekleyen = false; ciz(); }); } };
 
   function cubuklar() {
+    $('#bilmediklerim').setAttribute('aria-pressed', !!F.bilinmeyen);
+    $('#yildizSay').textContent = sayi(S.tumu.reduce((n, k) => n + (S.meta.get(k.id)?.bilinmeyen ? 1 : 0), 0));
     const n = suzgecSayisi(F);
     $('#suzSay').textContent = n ? n : '';
     $('#suzgecDg').setAttribute('aria-pressed', n > 0);
@@ -184,6 +190,20 @@ export function listeEkrani(main) {
       secimGuncelle(); return;
     }
     const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'bilmediklerim') { F.bilinmeyen = !F.bilinmeyen; return yenile(); }
+    if (b.dataset.yildiz) {
+      const id = b.dataset.yildiz;
+      const ekle = !S.meta.get(id)?.bilinmeyen;
+      metaYaz(id, { bilinmeyen: ekle });
+      yenile({ basaDon: false });
+      const hedef = main.querySelector('[data-yildiz="' + CSS.escape(id) + '"]');
+      (hedef || $('#bilmediklerim')).focus({ preventScroll: true });
+      if (!ekle) bildir('Bilmediklerimden çıkarıldı.', { eylem: { ad: 'Geri al', f: () => {
+        metaYaz(id, { bilinmeyen: true });
+        if (main.isConnected) yenile({ basaDon: false });
+      } } });
+      return;
+    }
     if (b.dataset.hsv) { const v = b.dataset.hsv; F.sv = F.sv.includes(v) ? F.sv.filter(x => x !== v) : [...F.sv, v]; return yenile(); }
     if (b.dataset.hdurum) { const v = b.dataset.hdurum; F.durum = F.durum.includes(v) ? F.durum.filter(x => x !== v) : [...F.durum, v]; return yenile(); }
     if (b.id === 'araTemizle') { ara.value = ''; F.q = ''; yenile(); ara.focus(); return; }

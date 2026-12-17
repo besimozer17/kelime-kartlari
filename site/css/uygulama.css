@@ -600,3 +600,8 @@ code { font-size: .9em; background: var(--yuzey-3); padding: 1px 5px; border-rad
 @media (max-width: 899px) { .izgara-2, .ayrinti-izgara { grid-template-columns: minmax(0, 1fr); } }
 /* ızgara içinde kutu aralığı yalnız gap'ten gelsin (çift boşluk olmasın) */
 .izgara > .kutu + .kutu, .izgara > * + * { margin-top: 0; }
+
+.ksatir.yildizli-satir { right: 44px; padding-right: 4px; }
+.kelime-yildiz { position: absolute; right: 0; width: 44px; height: 64px; background: var(--yuzey); border: 0; border-bottom: 1px solid var(--cizgi); color: var(--soluk); font-size: 24px; cursor: pointer; }
+.kelime-yildiz:hover { background: var(--yuzey-2); }
+.kelime-yildiz[aria-pressed="true"] { color: #d88b06; }
