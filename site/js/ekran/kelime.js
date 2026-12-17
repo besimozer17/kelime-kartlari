@@ -1,5 +1,5 @@
 // Kelime ayrıntısı (#/kelime/<id>): anlamlar, örnek, tanım, ilerleme, not, kabul edilen yanıtlar, deste, düzeltme.
-import { S, kelime, kayit, meta, metaYaz, kabulEkle, duzeltKaydet, ozguneDon, kelimeDurum, zorMu, bugun, TURLER, bulAralik } from '../veri.js';
+import { S, kelime, kayit, meta, metaYaz, kabulEkle, duzeltKaydet, ozguneDon, kelimeDurum, zorMu, yanlisSayisi, bugun, TURLER, bulAralik } from '../veri.js';
 import { DURUM_AD, SON_KUTU } from '../tekrar.js';
 import { enSar } from '../balon.js';
 import { oku } from '../ses.js';
@@ -42,6 +42,10 @@ export function kelimeEkrani(main, parca = []) {
         <a class="dg dg-ikon dg-hayalet" ${onceki ? `href="#/kelime/${yolKimlik(onceki)}"` : 'aria-disabled="true" tabindex="-1"'} aria-label="Önceki kelime" id="onceki">${ikon('geri')}</a>
         <a class="dg dg-ikon dg-hayalet" ${sonraki ? `href="#/kelime/${yolKimlik(sonraki)}"` : 'aria-disabled="true" tabindex="-1"'} aria-label="Sonraki kelime" id="sonraki">${ikon('ileri')}</a></div>
       <div class="madde-bas"><h1 lang="en">${kac(k.en)}</h1><button type="button" class="dg dg-ikon ses-dg" data-oku="${kac(k.en)}" aria-label="Sesli oku">${ikon('ses')}</button></div>
+      <div class="madde-alt">
+        <button type="button" class="cip" id="kartYildiz" aria-pressed="${!!m.bilinmeyen}">${m.bilinmeyen ? '★ Bilmediklerimde' : '☆ Bilmediklerime ekle'}</button>
+        ${yanlisSayisi(id) ? `<span class="etiket kirmizi">${sayi(yanlisSayisi(id))} yanlış</span>` : ''}
+      </div>
       <div class="madde-alt">${k.tur ? `<span class="etiket">${kac(TURLER[k.tur] || k.tur)}</span>` : ''}${k.sv ? `<span class="etiket sv sv-${k.sv}${k.svt ? ' tahmin' : ''}" title="${k.svt ? 'Tahmini seviye' : 'Seviye'}">${k.svt ? '≈' : ''}${k.sv}</span>` : ''}${k.ipa ? `<span class="ipa">${kac(k.ipa)}</span>` : ''}
         <span class="etiket"><i class="nokta d-${durum}"></i> ${DURUM_AD[durum]}</span>${k.ozel ? '<span class="etiket mor">kendi kartım</span>' : ''}${zorMu(id) ? `<span class="etiket kirmizi">${ikon('bayrak', 'ikon-k')} zorlandıklarım</span>` : ''}${m.cikar ? '<span class="etiket">çalışmadan çıkarıldı</span>' : ''}${k._orj ? '<span class="etiket sari">düzeltildi</span>' : ''}</div>
       <div class="ayrinti-izgara">
@@ -82,6 +86,13 @@ export function kelimeEkrani(main, parca = []) {
     if (b.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; }
     if (b.dataset.oku) return void oku(b.dataset.oku);
     if (b.id === 'geri') return geriGit('#/liste');
+    if (b.id === 'kartYildiz') {
+      const secili = !meta(id).bilinmeyen;
+      metaYaz(id, { bilinmeyen: secili });
+      b.setAttribute('aria-pressed', secili);
+      b.textContent = secili ? '★ Bilmediklerimde' : '☆ Bilmediklerime ekle';
+      return;
+    }
     if (b.id === 'zor') { metaYaz(id, { zor: !meta(id).zor }); return ciz(); }
     if (b.id === 'cikar') {
       const c = !meta(id).cikar; metaYaz(id, { cikar: c });

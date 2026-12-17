@@ -1,6 +1,6 @@
 // Kelime Kartı service worker — sürümlü uygulama kabuğu + kelime verisi; sözlük parçaları çalışma anında.
 // Yeni sürüm: SURUM'u artır. Yeni SW beklemede kalır; sayfa "Yeni sürüm hazır" şeridiyle {tip:'atla'} gönderince devreye girer.
-const SURUM = '1.1.2';
+const SURUM = '1.1.3';
 const KABUK = 'kk-kabuk-' + SURUM;
 const VERI = 'kk-veri-v1';      // kelimeler.json (bayat-iken-yenile)
 const SOZLUK = 'kk-sozluk-v1';  // sözlük parçaları (önce önbellek); Ayarlar'dan indirilenler de burada

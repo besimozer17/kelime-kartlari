@@ -1,5 +1,5 @@
 // Kelime listesi (#/liste): sanal kaydırma (pencere kaydırması), arama, süzgeç, sıralama, çoklu seçim.
-import { S, kelime, suz, tumDesteler, kelimeDurum, zorMu, sonCalisma, metaYaz, SEVIYELER, TURLER, aramaMetni } from '../veri.js';
+import { S, kelime, suz, tumDesteler, kelimeDurum, zorMu, yanlisSayisi, sonCalisma, metaYaz, SEVIYELER, TURLER, aramaMetni } from '../veri.js';
 import { DURUM_AD } from '../tekrar.js';
 import { seviyeNo, siraKarsilastir } from '../oturum.js';
 import { oturumKur } from './calis.js';
@@ -8,7 +8,7 @@ import { aksansiz } from '../metin.js';
 import { ikon, kac, bildir, pencere, geciktir, sayi, yolKimlik } from '../ui.js';
 
 const SATIR = 64;
-const VARSAYILAN = { bilinmeyen: false, q: '', sv: [], zor: [], tur: [], deste: '', durum: [], sira: 'alfabe', tohum: 1 };
+const VARSAYILAN = { bilinmeyen: false, hatali: false, q: '', sv: [], zor: [], tur: [], deste: '', durum: [], sira: 'alfabe', tohum: 1 };
 export const SIRALAMA = [
   ['alfabe', 'Alfabetik'], ['seviye', 'Seviye (A1 → C2)'], ['kolay', 'Kolaydan zora'], ['zor', 'Zordan kolaya'],
   ['onem', 'Sınav önemi'], ['karisik', 'Karışık'], ['son', 'Son çalışılan'],
@@ -30,12 +30,13 @@ export function listeSuzgec(yama) { F = { ...VARSAYILAN, ...yama }; kaydirma = 0
 const harmanla = new Intl.Collator('en', { sensitivity: 'base' }).compare;
 const svEtiket = k => k.sv ? `<span class="etiket sv sv-${k.sv}${k.svt ? ' tahmin' : ''}" title="${k.svt ? 'Tahmini seviye' : 'Seviye'}">${k.svt ? '≈' : ''}${k.sv}</span>` : '';
 function karisikSira(id, tohum) { let h = tohum | 0; for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 2654435761); return (h ^ (h >>> 15)) >>> 0; }
-export const suzgecSayisi = f => (f.bilinmeyen ? 1 : 0) + f.sv.length + f.zor.length + f.tur.length + f.durum.length + (f.deste ? 1 : 0);
+export const suzgecSayisi = f => (f.bilinmeyen || f.hatali ? 1 : 0) + f.sv.length + f.zor.length + f.tur.length + f.durum.length + (f.deste ? 1 : 0);
 
 /** Süzgeci uygula ve sırala. */
 export function listeHesapla(f) {
   let sonuc = suz({ q: f.q, sv: f.sv, zor: f.zor, tur: f.tur, deste: f.deste, durum: f.durum });
   if (f.bilinmeyen) sonuc = sonuc.filter(k => S.meta.get(k.id)?.bilinmeyen);
+  if (f.hatali) sonuc = sonuc.filter(k => yanlisSayisi(k.id) > 0);
   let kars;
   switch (f.sira) {
     case 'seviye': kars = (a, b) => (seviyeNo(a.sv) - seviyeNo(b.sv)) || harmanla(a.en, b.en); break;
@@ -72,9 +73,14 @@ export function listeEkrani(main) {
       <a class="dg dg-ana" href="#/kart/yeni">${ikon('arti')}<span class="dar-gizle">Kart ekle</span></a></div>
     <div class="liste-ust">
       <div class="ara-kutu">${ikon('ara')}<input type="search" id="ara" placeholder="İngilizce ya da Türkçe ara" aria-label="Kelime ara" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="dg dg-ikon dg-hayalet temizle" id="araTemizle" aria-label="Aramayı temizle" hidden>${ikon('kapat')}</button></div>
+      <div class="satir" style="flex-wrap:wrap;gap:6px">
+        <button type="button" class="cip" id="bilmediklerim">★ Bilmediklerim <span class="say" id="yildizSay"></span></button>
+        <button type="button" class="cip" id="yanlislar">Yanlış yaptıklarım <span class="say" id="yanlisSay"></span></button>
+        <button type="button" class="dg dg-k" id="okuListe" hidden>Kartları oku</button>
+      </div>
       <div class="suzgec-cubuk" role="toolbar" aria-label="Hızlı süzgeçler">
         <button type="button" class="cip" id="suzgecDg">${ikon('suzgec', 'ikon-k')} Süzgeç <span class="say" id="suzSay"></span></button>
-        <button type="button" class="cip" id="bilmediklerim">★ Bilmediklerim <span class="say" id="yildizSay"></span></button>
+
         <select id="sira" class="cip-sec" aria-label="Sıralama">${SIRALAMA.map(([v, a]) => `<option value="${v}">${a}</option>`).join('')}</select>
         ${SEVIYELER.map(s => `<button type="button" class="cip" data-hsv="${s}">${s}</button>`).join('')}
         <button type="button" class="cip" data-hdurum="zor">Zorlandıklarım</button>
@@ -127,6 +133,9 @@ export function listeEkrani(main) {
   const kaydir = () => { if (!bekleyen) { bekleyen = true; requestAnimationFrame(() => { bekleyen = false; ciz(); }); } };
 
   function cubuklar() {
+    $('#yanlislar').setAttribute('aria-pressed', !!F.hatali);
+    $('#yanlisSay').textContent = sayi(S.tumu.reduce((n, k) => n + (yanlisSayisi(k.id) > 0 ? 1 : 0), 0));
+    $('#okuListe').hidden = !(F.hatali || F.bilinmeyen) || !sonuc.length;
     $('#bilmediklerim').setAttribute('aria-pressed', !!F.bilinmeyen);
     $('#yildizSay').textContent = sayi(S.tumu.reduce((n, k) => n + (S.meta.get(k.id)?.bilinmeyen ? 1 : 0), 0));
     const n = suzgecSayisi(F);
@@ -190,7 +199,9 @@ export function listeEkrani(main) {
       secimGuncelle(); return;
     }
     const b = e.target.closest('button'); if (!b) return;
-    if (b.id === 'bilmediklerim') { F.bilinmeyen = !F.bilinmeyen; return yenile(); }
+    if (b.id === 'okuListe' && sonuc.length) { location.hash = '#/kelime/' + yolKimlik(sonuc[0].id); return; }
+    if (b.id === 'yanlislar') { F.bilinmeyen = false; F.hatali = !F.hatali; return yenile(); }
+    if (b.id === 'bilmediklerim') { F.hatali = false; F.bilinmeyen = !F.bilinmeyen; return yenile(); }
     if (b.dataset.yildiz) {
       const id = b.dataset.yildiz;
       const ekle = !S.meta.get(id)?.bilinmeyen;
