@@ -4,7 +4,7 @@
 
 export const ARALIKLAR = [0, 1, 3, 7, 16, 35];
 export const SON_KUTU = ARALIKLAR.length - 1;
-const GECMIS_AZAMI = 30;
+const GECMIS_AZAMI = 200; // Günlük ekranı eski günleri buradan okur
 const KOD = { dogru: 'D', kolay: 'K', neredeyse: 'N', zor: 'Z', yanlis: 'Y' };
 
 /** Yerel takvim günü numarası (saat dilimine göre gece yarısında değişir). */
@@ -47,6 +47,19 @@ export function guncelle(kayit, sonuc, gun) {
   k.vade = gun + aralik;
   k.son = gun;
   k.sonSonuc = sonuc;
+  return k;
+}
+
+/**
+ * Kısa sınav yanıtı: geçmişe işlenir; zamanı gelmeden (ör. aynı gün) doğru bilmek kutuyu İLERLETMEZ,
+ * yoksa aynı kelimeyi bir günde birkaç kez sınamak onu "öğrenildi" yapardı. Yanlış her zaman sayılır.
+ */
+export function sinavGuncelle(kayit, sonuc, gun) {
+  const k = guncelle(kayit, sonuc, gun);
+  if (sonuc !== 'yanlis' && kayit && kayit.son != null && (kayit.son >= gun || kayit.vade > gun)) {
+    k.kutu = kayit.kutu;
+    k.vade = Math.max(kayit.vade, gun + 1);
+  }
   return k;
 }
 

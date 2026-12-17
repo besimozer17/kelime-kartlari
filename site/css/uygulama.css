@@ -605,3 +605,74 @@ code { font-size: .9em; background: var(--yuzey-3); padding: 1px 5px; border-rad
 .kelime-yildiz { position: absolute; right: 0; width: 44px; height: 64px; background: var(--yuzey); border: 0; border-bottom: 1px solid var(--cizgi); color: var(--soluk); font-size: 24px; cursor: pointer; }
 .kelime-yildiz:hover { background: var(--yuzey-2); }
 .kelime-yildiz[aria-pressed="true"] { color: #d88b06; }
+
+/* ---------- günlük (gün gün çalışılanlar) */
+input[type="date"] { min-height: 46px; padding: 0 13px; border: 1px solid var(--cizgi-guclu); border-radius: 12px; background: var(--yuzey); color: var(--metin); width: 100%; min-width: 0; font-size: 16px; -webkit-appearance: none; appearance: none; }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+.gunluk-izgara, .gunluk-sol { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-content: start; }
+@media (min-width: 900px) { .gunluk-izgara { grid-template-columns: 340px minmax(0, 1fr); align-items: start; } .gunluk-sol { position: sticky; top: 20px; } .gunluk-sol .suzgec-cubuk { flex-wrap: wrap; } }
+.gunluk-sag .liste-bilgi { margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+.gun-aralik { margin-bottom: 12px; }
+.takvim { padding: 12px; }
+.takvim-bas { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.takvim-bas b { text-transform: capitalize; }
+.takvim-gunler, .takvim-ic { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.takvim-gunler { font-size: 12px; font-weight: 650; color: var(--soluk); margin-bottom: 4px; }
+.takvim-ic button { height: 40px; padding: 0; border: 2px solid transparent; border-radius: 10px; background: none; font-size: 14.5px; font-weight: 650; color: var(--metin); }
+.takvim-ic button:disabled { opacity: 1; color: var(--soluk-2); font-weight: 400; cursor: default; }
+.takvim-ic button[data-s="1"] { background: color-mix(in srgb, var(--turkuaz) 16%, var(--yuzey)); }
+.takvim-ic button[data-s="2"] { background: color-mix(in srgb, var(--turkuaz) 28%, var(--yuzey)); }
+.takvim-ic button[data-s="3"] { background: color-mix(in srgb, var(--turkuaz) 40%, var(--yuzey)); }
+.takvim-ic button[data-s="4"] { background: color-mix(in srgb, var(--turkuaz) 52%, var(--yuzey)); }
+.takvim-ic button.bugunku { border-color: var(--cizgi-guclu); }
+.takvim-ic button[aria-pressed="true"]:not(:disabled) { border-color: var(--vurgu); }
+.gun { padding: 0; }
+.gun + .gun, .gun + .dg { margin-top: 10px; }
+.gun summary { display: flex; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; list-style: none; border-radius: var(--r); }
+.gun summary::-webkit-details-marker { display: none; }
+.gun summary::before, .gun summary::after { content: none !important; }
+a.hizli-kutu { text-decoration: none; }
+.gun summary small { display: block; color: var(--soluk); font-size: 13.5px; margin-top: 2px; }
+.gun .ok { color: var(--soluk); transition: transform .15s; }
+.gun[open] .ok { transform: rotate(90deg); }
+.gun-ic { padding: 0 16px 10px; }
+.gun-dugmeler { margin-bottom: 6px; }
+.gun-sinav { margin: 8px 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.gun-kelime .govde { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.gun-kelime .k, .gun-kelime .a { overflow-wrap: anywhere; }
+.gun-kelime .isaretler { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+@media (min-width: 560px) { .gun-kelime .isaretler { flex-direction: row; } }
+
+/* ---------- kısa sınav */
+.sinav-baglanti { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 14px 16px; text-decoration: none; color: inherit; }
+.sinav-baglanti:hover { border-color: var(--vurgu); }
+.sinav-baglanti > .ikon:first-child { width: 26px; height: 26px; color: var(--mor); }
+.sinav-baglanti small { display: block; color: var(--soluk); font-size: 13.5px; }
+.sinav-baglanti .ok { color: var(--soluk); }
+.tarih-alan { margin-top: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sinav-ust { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.sinav-ust h1 { font-size: 22px; }
+.sinav-liste, .sinav-sonuc { list-style: none; margin: 0; padding: 4px 14px; }
+.sinav-liste li { display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1.15fr); gap: 8px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--cizgi); scroll-margin: 90px; }
+.sinav-liste li:last-child, .sinav-sonuc li:last-child { border-bottom: 0; }
+.sinav .no { color: var(--soluk); font-size: 13.5px; font-weight: 650; }
+.sinav-liste .s { display: block; font: 600 18px/1.25 var(--yazi-serif); overflow-wrap: anywhere; }
+.sinav-liste .s[lang="tr"] { font-size: 16px; }
+.sinav-liste label small { color: var(--soluk); font-size: 12.5px; }
+.sinav-liste input { font-family: var(--yazi-serif); font-size: 17px; }
+.sinav-liste input::placeholder { color: var(--soluk-2); opacity: .7; font-size: 14.5px; }
+.sinav .baslat-cubuk { margin-top: 14px; bottom: calc(12px + var(--alt-bosluk)); }
+.sinav-ozet { margin-bottom: 14px; padding: 18px; }
+.sinav-ozet .ozet-sayilar { margin: 0 0 16px; }
+.sinav-ozet .s-dogru strong { color: var(--turkuaz); } .sinav-ozet .s-neredeyse strong { color: var(--amber); } .sinav-ozet .s-yanlis strong { color: var(--mercan); }
+.sinav-sonuc li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--cizgi); }
+.sinav-sonuc .im { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
+.s-dogru .im { background: var(--turkuaz-acik); color: var(--turkuaz); } .s-neredeyse .im { background: var(--amber-acik); color: var(--amber); } .s-yanlis .im { background: var(--mercan-acik); color: var(--mercan); }
+.sinav-sonuc .govde { flex: 1; min-width: 0; display: grid; gap: 3px; justify-items: start; }
+.sinav-sonuc .sk { display: flex; align-items: center; gap: 6px; max-width: 100%; }
+.sinav-sonuc .k { font: 600 18px/1.25 var(--yazi-serif); overflow-wrap: anywhere; }
+.sinav-sonuc .anlam { overflow-wrap: anywhere; }
+.sinav-sonuc .yazilan { color: var(--soluk); font-size: 14px; overflow-wrap: anywhere; }
+.sinav-sonuc .yazilan b { color: var(--metin); }
+.sinav-yildiz { flex: none; width: 44px; height: 44px; margin: -6px -8px 0 0; border: 0; background: none; color: var(--soluk); font-size: 24px; }
+.sinav-yildiz[aria-pressed="true"] { color: #d88b06; }

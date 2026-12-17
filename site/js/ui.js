@@ -39,6 +39,8 @@ const YOL = {
   suzgec: '<path d="M4 6h16M7 12h10M10 18h4"/>',
   sec: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 12l3 3 5-6"/>',
   dosya: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+  takvim: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.2"/><path d="M3.5 9.5h17M8 3v4M16 3v4M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 17h.01M12 17h.01"/>',
+  sinav: '<path d="M6 3h12a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 18 21H6a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 6 3z"/><path d="M7.5 8l1.3 1.3L11 7M13.5 8.3h3M7.5 14.5l1.3 1.3L11 13.5M13.5 14.8h3"/>',
   klavye: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M8 14h8"/>',
 };
 export function ikon(ad, sinif = '') {

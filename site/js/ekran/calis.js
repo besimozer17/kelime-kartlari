@@ -26,6 +26,7 @@ export function kurulumEkrani(main) {
   const bol = (ad, liste, deger) => `<div class="bolumlu" data-alan="${ad}">${liste.map(([v, a]) => `<button type="button" data-v="${v}" aria-pressed="${String(deger) === String(v)}">${a}</button>`).join('')}</div>`;
   main.innerHTML = `<div class="ekran ekran-dar">
     <div class="ekran-bas"><h1>Çalış<span class="alt">Ne çalışacağınızı seçin; seçim hatırlanır.</span></h1></div>
+    <a class="kutu sinav-baglanti" href="#/sinav">${ikon('sinav')}<span class="yayil"><b>Kısa sınav</b><small>Kelimeler alt alta; hepsini yazın, sonunda denetleyin</small></span>${ikon('ileri', 'ok')}</a>
     <div class="kurulum">
       <section class="kutu"><h2>Kaynak</h2>${bol('kaynak', kaynaklar, k.kaynak)}
         <div class="alan" style="margin-top:12px"><span>Deste</span><select data-alan="deste"><option value="">Bütün desteler</option>${tumDesteler().map(d => `<option value="${kac(d.kod)}" ${d.kod === k.deste ? 'selected' : ''}>${kac(d.ad)} (${d.adet})</option>`).join('')}</select></div>

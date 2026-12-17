@@ -31,9 +31,9 @@ test('yanlış seriyi sıfırlar, sayaç artar, geçmiş tutulur', () => {
   const k = guncelle(guncelle(null, 'dogru', G), 'yanlis', G + 1);
   assert.equal(k.seri, 0); assert.equal(k.yanlis, 1); assert.deepEqual(k.gecmis, [[G, 'D'], [G + 1, 'Y']]);
 });
-test('geçmiş en çok 30', () => {
-  let k = null; for (let i = 0; i < 40; i++) k = guncelle(k, 'dogru', G + i);
-  assert.equal(k.gecmis.length, 30);
+test('geçmiş en çok 200', () => {
+  let k = null; for (let i = 0; i < 260; i++) k = guncelle(k, 'dogru', G + i);
+  assert.equal(k.gecmis.length, 200);
 });
 test('girdi değiştirilmez (saf)', () => {
   const k0 = guncelle(null, 'dogru', G); const kopya = JSON.stringify(k0);

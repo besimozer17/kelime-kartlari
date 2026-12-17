@@ -23,7 +23,7 @@ CIHAZLAR = [
     ('wk-iphone11', 'webkit', 'iPhone 11'),
     ('wk-ipad', 'webkit', 'iPad (gen 7)'),
 ]
-EKRANLAR = ['#/ana', '#/calis', '#/liste', '#/sozluk', '#/istatistik', '#/ayarlar', '#/kart/yeni', '#/toplu', '#/desteler', '#/kelime/although%7Cbaglac']
+EKRANLAR = ['#/ana', '#/calis', '#/gunluk', '#/sinav', '#/liste', '#/sozluk', '#/istatistik', '#/ayarlar', '#/kart/yeni', '#/toplu', '#/desteler', '#/kelime/although%7Cbaglac']
 VERI = "await import('./js/veri.js')"
 
 

@@ -9,6 +9,8 @@ import { kelimeEkrani } from './ekran/kelime.js';
 import { kartEkrani, topluEkrani, destelerEkrani } from './ekran/kart.js';
 import { istatistikEkrani } from './ekran/istatistik.js';
 import { ayarlarEkrani } from './ekran/ayarlar.js';
+import { gunlukEkrani } from './ekran/gunluk.js';
+import { sinavEkrani, yarimSinav } from './ekran/sinav.js';
 import { sozlukEkrani } from './ekran/sozluk.js';
 import { balonKur } from './balon.js';
 import { ikon, kac, bildir, temaUygula as temaKoy, gezinti, pwa } from './ui.js';
@@ -30,7 +32,7 @@ function anaEkran(m) {
   const g = bugunku(), hedef = S.ayar.hedef || 20, vade = vadeliSayisi();
   const oran = Math.min(1, (g.kart || 0) / hedef), C = 2 * Math.PI * 44;
   const sv = seviyeBilgisi(xp());
-  const aktif = durumAl('aktifOturum');
+  const aktif = durumAl('aktifOturum'), yarim = yarimSinav();
   const veriUyari = S.veriDurum === 'tamam' ? '' : `<div class="uyari-kutu" style="margin-bottom:14px">${ikon('bilgi')}<div>${S.veriDurum === 'yok' ? 'Kelime verisi bulunamadı (veri/kelimeler.json).' : 'Kelime verisi okunamadı: ' + kac(S.veriHata || '')} Kendi kartlarınızla çalışabilirsiniz.</div></div>`;
   m.innerHTML = `<div class="ekran">
     <div class="ekran-bas"><h1>Bugün<span class="alt">${S.tumu.length.toLocaleString('tr-TR')} kelime · seviye ${sv.seviye}</span></h1><a class="dg dg-ikon dg-hayalet" href="#/ayarlar" aria-label="Ayarlar">${ikon('ayar')}</a></div>
@@ -51,6 +53,8 @@ function anaEkran(m) {
       <a class="hizli-kutu mor" href="#/calis">${ikon('ayar')}<b>Özel oturum</b><small>seviye, deste, kip seç</small></a>
     </div>
     <div class="hizli hizli-2" style="margin-top:10px">
+      <a class="hizli-kutu mor" href="${yarim ? '#/sinav/kagit' : '#/sinav'}">${ikon('sinav')}<b>Kısa sınav</b><small>${yarim ? `yarım kaldı: ${yarim.sorular.filter(q => q.yanit.trim()).length} / ${yarim.sorular.length}` : 'kelimeler alt alta'}</small></a>
+      <a class="hizli-kutu" href="#/gunluk">${ikon('takvim')}<b>Günlük</b><small>hangi gün ne çalıştım</small></a>
       <a class="hizli-kutu" href="#/kart/yeni">${ikon('arti')}<b>Kart ekle</b><small>kendi kelimeniz</small></a>
       <a class="hizli-kutu yesil" href="#/liste">${ikon('liste')}<b>Kelimeler</b><small>A1 … C2, ara, süz</small></a>
     </div>
@@ -72,6 +76,8 @@ const EKRANLAR = {
   ana: anaEkran,
   calis: kurulumEkrani,
   oturum: oturumEkrani,
+  gunluk: gunlukEkrani,
+  sinav: sinavEkrani,
   liste: listeEkrani,
   kelime: kelimeEkrani,
   kart: kartEkrani,
@@ -81,8 +87,8 @@ const EKRANLAR = {
   istatistik: istatistikEkrani,
   ayarlar: ayarlarEkrani,
 };
-const SEKME = { oturum: 'calis', kelime: 'liste', kart: 'liste', toplu: 'liste', desteler: 'liste' };
-const BASLIK = { ana: 'Bugün', calis: 'Çalış', oturum: 'Çalışma', liste: 'Kelimeler', kelime: 'Kelime', kart: 'Kart', toplu: 'Toplu ekle', desteler: 'Desteler', sozluk: 'Sözlük', istatistik: 'İlerleme', ayarlar: 'Ayarlar' };
+const SEKME = { oturum: 'calis', sinav: 'calis', kelime: 'liste', kart: 'liste', toplu: 'liste', desteler: 'liste' };
+const BASLIK = { ana: 'Bugün', calis: 'Çalış', oturum: 'Çalışma', gunluk: 'Günlük', sinav: 'Kısa sınav', liste: 'Kelimeler', kelime: 'Kelime', kart: 'Kart', toplu: 'Toplu ekle', desteler: 'Desteler', sozluk: 'Sözlük', istatistik: 'İlerleme', ayarlar: 'Ayarlar' };
 
 let ilkYol = true;
 function yonlendir() {

@@ -1,6 +1,6 @@
 // Kelime Kartı service worker — sürümlü uygulama kabuğu + kelime verisi; sözlük parçaları çalışma anında.
 // Yeni sürüm: SURUM'u artır. Yeni SW beklemede kalır; sayfa "Yeni sürüm hazır" şeridiyle {tip:'atla'} gönderince devreye girer.
-const SURUM = '1.1.4';
+const SURUM = '1.2.0';
 const KABUK = 'kk-kabuk-' + SURUM;
 const VERI = 'kk-veri-v1';      // kelimeler.json (bayat-iken-yenile)
 const SOZLUK = 'kk-sozluk-v1';  // sözlük parçaları (önce önbellek); Ayarlar'dan indirilenler de burada
@@ -11,6 +11,7 @@ const KABUK_DOSYALARI = [
   './js/puan.js', './js/oturum.js', './js/ui.js', './js/ses.js', './js/ekran/calis.js',
   './css/sozluk.css', './js/sozluk.js', './js/sozluk_motor.js', './js/balon.js', './js/ekran/sozluk.js',
   './js/ekran/liste.js', './js/ekran/kelime.js', './js/ekran/kart.js', './js/ekran/istatistik.js', './js/ekran/ayarlar.js',
+  './js/gunluk.js', './js/ekran/gunluk.js', './js/ekran/sinav.js',
   './simge/favicon.svg', './simge/apple-touch-icon.png', './simge/simge-192.png', './simge/simge-512.png', './simge/simge-maskable-512.png',
 ];
 

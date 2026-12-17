@@ -1,10 +1,10 @@
 // Uygulama durumu: hazır kelime verisi + kullanıcı verisi (bellekte), dizinler, kalıcı yazma.
 import * as depo from './depo.js';
-import { gunNo, gunTarih, durum as kayitDurum, zorlandi, guncelle, oturumIciDogru } from './tekrar.js';
+import { gunNo, gunTarih, durum as kayitDurum, zorlandi, guncelle, oturumIciDogru, sinavGuncelle } from './tekrar.js';
 import { trKatli, enAnahtar } from './denetim.js';
 import { aksansiz } from './metin.js';
 
-export const UYGULAMA_SURUM = '1.1.0';
+export const UYGULAMA_SURUM = '1.2.0';
 export const SEVIYELER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 export const TURLER = {
   noun: 'isim', verb: 'fiil', adj: 'sıfat', adv: 'zarf', phrasal: 'öbek fiil', baglac: 'bağlaç',
@@ -16,6 +16,7 @@ export const zorlukAd = z => (z <= 2 ? 'kolay' : z === 3 ? 'orta' : 'zor');
 const VARSAYILAN_AYAR = {
   tema: 'sistem', hedef: 20, aksan: 'en-US', hiz: 1, otoOku: false, tolerans: 'normal', boy: 20,
   kurulum: { kaynak: 'hepsi', sv: [], zor: [], deste: '', kip: 'et', sira: 'karisik', boy: 20, oran: 'dengeli' },
+  sinav: { kaynak: 'bugun', yon: 'et', boy: 20, sv: [], deste: '' },
 };
 
 export const S = {
@@ -27,6 +28,7 @@ export const S = {
   trHarita: new Map(), enKume: new Set(), trKume: new Set(),
 };
 S.ayar.kurulum = { ...VARSAYILAN_AYAR.kurulum, ...(S.ayar.kurulum || {}) };
+S.ayar.sinav = { ...VARSAYILAN_AYAR.sinav, ...(S.ayar.sinav || {}) };
 
 /* ------------------------------------------------------------------ yükleme */
 
@@ -156,6 +158,11 @@ export function yanitKaydet(id, yon, sonuc, { tekrarMi = false } = {}) {
     k = guncelle(once, s, g);
   }
   return kayitYaz(id, yon, k);
+}
+
+/** Kısa sınav yanıtı. once: sınavdan önceki kayıt ("Doğru say" aynı kayıttan yeniden hesaplar). */
+export function sinavKaydet(id, yon, sonuc, once = kayit(id, yon)) {
+  return kayitYaz(id, yon, sinavGuncelle(once, sonuc === 'esanlam' ? 'dogru' : sonuc, bugun()));
 }
 
 /** Kelimenin genel durumu: görülen yönlerin en zayıfı. */
@@ -353,7 +360,7 @@ export async function yedekAl() {
     ['ilerleme', 'meta', 'ozel', 'desteler', 'gunluk', 'oturumlar', 'durum'].map(d => depo.hepsi(d)));
   return {
     uygulama: 'kelime-karti', sema: depo.SEMA, uygulamaSurum: UYGULAMA_SURUM, veriSurum: S.surum, tarih: new Date().toISOString(),
-    ayar: S.ayar, ilerleme, meta, ozel, desteler, gunluk, oturumlar, durum: durum.filter(d => d.k !== '_deneme' && d.k !== 'aktifOturum'),
+    ayar: S.ayar, ilerleme, meta, ozel, desteler, gunluk, oturumlar, durum: durum.filter(d => d.k !== '_deneme' && d.k !== 'aktifOturum' && d.k !== 'aktifSinav'),
   };
 }
 
