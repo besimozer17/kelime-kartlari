@@ -71,10 +71,14 @@ export function listeEkrani(main) {
     <div class="ekran-bas"><h1>Kelimeler<span class="alt">${sayi(S.hazirKelimeler.length)} hazır kelime${ozelSay ? ` · ${sayi(ozelSay)} kendi kartı` : ''}</span></h1>
       <a class="dg dg-ikon dg-hayalet" href="#/desteler" aria-label="Desteler" title="Desteler">${ikon('deste')}</a>
       <a class="dg dg-ana" href="#/kart/yeni">${ikon('arti')}<span class="dar-gizle">Kart ekle</span></a></div>
+    <div class="bolumlu" role="group" aria-label="Kelime listeleri">
+      <button type="button" id="tumKartlar">Tümü</button>
+      <button type="button" id="bilmediklerim">★ Yıldızlılar <span id="yildizSay"></span></button>
+    </div>
     <div class="liste-ust">
       <div class="ara-kutu">${ikon('ara')}<input type="search" id="ara" placeholder="İngilizce ya da Türkçe ara" aria-label="Kelime ara" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="dg dg-ikon dg-hayalet temizle" id="araTemizle" aria-label="Aramayı temizle" hidden>${ikon('kapat')}</button></div>
       <div class="satir" style="flex-wrap:wrap;gap:6px">
-        <button type="button" class="cip" id="bilmediklerim">★ Bilmediklerim <span class="say" id="yildizSay"></span></button>
+
         <button type="button" class="cip" id="yanlislar">Yanlış yaptıklarım <span class="say" id="yanlisSay"></span></button>
         <button type="button" class="dg dg-k" id="okuListe" hidden>Kartları oku</button>
       </div>
@@ -136,9 +140,11 @@ export function listeEkrani(main) {
     $('#yanlislar').setAttribute('aria-pressed', !!F.hatali);
     $('#yanlisSay').textContent = sayi(S.tumu.reduce((n, k) => n + (yanlisSayisi(k.id) > 0 ? 1 : 0), 0));
     $('#okuListe').hidden = !(F.hatali || F.bilinmeyen) || !sonuc.length;
+    $('#tumKartlar').setAttribute('aria-pressed', !F.bilinmeyen);
+    $('#calisDg').lastChild.textContent = F.bilinmeyen ? ' Yıldızlılarla çalış' : ' Bu süzgeçle çalış';
     $('#bilmediklerim').setAttribute('aria-pressed', !!F.bilinmeyen);
     $('#yildizSay').textContent = sayi(S.tumu.reduce((n, k) => n + (S.meta.get(k.id)?.bilinmeyen ? 1 : 0), 0));
-    const n = suzgecSayisi(F);
+    const n = suzgecSayisi(F) - Number(!!F.bilinmeyen);
     $('#suzSay').textContent = n ? n : '';
     $('#suzgecDg').setAttribute('aria-pressed', n > 0);
     main.querySelectorAll('[data-hsv]').forEach(b => b.setAttribute('aria-pressed', F.sv.includes(b.dataset.hsv)));
@@ -159,7 +165,9 @@ export function listeEkrani(main) {
     bos.hidden = !!sonuc.length;
     if (!sonuc.length) {
       const ozelBos = F.durum.length === 1 && F.durum[0] === 'ozel' && !F.q && !S.ozel.size;
-      bos.innerHTML = ozelBos
+      bos.innerHTML = F.bilinmeyen && !S.tumu.some(k => S.meta.get(k.id)?.bilinmeyen)
+        ? '<div class="kutu bos-durum"><h2>Henüz yıldızlı kart yok</h2><p>Tümü sekmesinde kelimenin yanındaki ☆ simgesine dokunun.</p></div>'
+        : ozelBos
         ? `<div class="kutu bos-durum">${ikon('arti')}<h2>Henüz kendi kartınız yok</h2><p>Kendi kelimelerinizi tek tek ya da bir listeden toplu ekleyebilirsiniz.</p><div class="satir"><a class="dg dg-ana" href="#/kart/yeni">Kart ekle</a><a class="dg" href="#/toplu">Toplu ekle</a></div></div>`
         : `<div class="kutu bos-durum">${ikon('ara')}<h2>Sonuç yok</h2><p>${F.q ? `"${kac(F.q)}" için ` : ''}bu süzgeçle eşleşen kelime bulunamadı.</p><div class="satir">${suzgecSayisi(F) ? '<button type="button" class="dg" data-bos="temizle">Süzgeci temizle</button>' : ''}${F.q ? `<a class="dg" href="#/sozluk?q=${encodeURIComponent(F.q)}">Sözlükte ara</a><a class="dg dg-ana" href="#/kart/yeni?en=${encodeURIComponent(F.q)}">"${kac(F.q)}" için kart ekle</a>` : ''}</div></div>`;
     }
@@ -201,7 +209,12 @@ export function listeEkrani(main) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'okuListe' && sonuc.length) { location.hash = '#/kelime/' + yolKimlik(sonuc[0].id); return; }
     if (b.id === 'yanlislar') { F.bilinmeyen = false; F.hatali = !F.hatali; return yenile(); }
-    if (b.id === 'bilmediklerim') { F.hatali = false; F.bilinmeyen = !F.bilinmeyen; return yenile(); }
+    if (b.id === 'bilmediklerim' || b.id === 'tumKartlar') {
+      F = { ...VARSAYILAN, bilinmeyen: b.id === 'bilmediklerim', sira: F.sira, tohum: F.tohum };
+      ara.value = '';
+      secili.clear();
+      return yenile();
+    }
     if (b.dataset.yildiz) {
       const id = b.dataset.yildiz;
       const ekle = !S.meta.get(id)?.bilinmeyen;
@@ -218,7 +231,7 @@ export function listeEkrani(main) {
     if (b.dataset.hsv) { const v = b.dataset.hsv; F.sv = F.sv.includes(v) ? F.sv.filter(x => x !== v) : [...F.sv, v]; return yenile(); }
     if (b.dataset.hdurum) { const v = b.dataset.hdurum; F.durum = F.durum.includes(v) ? F.durum.filter(x => x !== v) : [...F.durum, v]; return yenile(); }
     if (b.id === 'araTemizle') { ara.value = ''; F.q = ''; yenile(); ara.focus(); return; }
-    if (b.id === 'hepsiniTemizle' || b.dataset.bos === 'temizle') { F = { ...VARSAYILAN, sira: F.sira, tohum: F.tohum }; ara.value = ''; return yenile(); }
+    if (b.id === 'hepsiniTemizle' || b.dataset.bos === 'temizle') { F = { ...VARSAYILAN, bilinmeyen: F.bilinmeyen, sira: F.sira, tohum: F.tohum }; ara.value = ''; return yenile(); }
     if (b.id === 'suzgecDg') return suzgecPenceresi();
     if (b.id === 'secDg') return secimAc(!secimKipi);
     if (b.id === 'calisDg') {
@@ -268,7 +281,7 @@ export function listeEkrani(main) {
     g.querySelector('#sDeste').addEventListener('change', e => { F.deste = e.target.value; sonucYaz(); });
     const p = pencere({ baslik: 'Süzgeç', govde: g, genis: true, dugmeler: [{ ad: 'Temizle', deger: 'temizle', sinif: 'dg-hayalet' }, { ad: 'Göster', deger: 'tamam', sinif: 'dg-ana' }] });
     sonucYaz();
-    p.then(r => { if (r === 'temizle') F = { ...VARSAYILAN, q: F.q, sira: F.sira, tohum: F.tohum }; yenile(); });
+    p.then(r => { if (r === 'temizle') F = { ...VARSAYILAN, bilinmeyen: F.bilinmeyen, q: F.q, sira: F.sira, tohum: F.tohum }; yenile(); });
   }
 
   addEventListener('scroll', kaydir, { passive: true });
